@@ -8,6 +8,9 @@ import SwiftUI
 // `Text.LayoutKey` preference; this modifier reads the anchored layout, converts its anchor to a
 // concrete origin using `GeometryReader`, and installs an `AttachmentView` that draws attachments
 // at their run bounds.
+//
+// Reading the layout makes SwiftUI resolve it again each time the fragment moves, so on every frame
+// of a scroll. A fragment without attachments doesn't read it.
 
 struct AttachmentOverlay: ViewModifier {
   private let attachments: Set<AnyAttachment>
@@ -17,17 +20,21 @@ struct AttachmentOverlay: ViewModifier {
   }
 
   func body(content: Content) -> some View {
-    content
-      .overlayPreferenceValue(Text.LayoutKey.self) { value in
-        if let anchoredLayout = value.first {
-          GeometryReader { geometry in
-            AttachmentView(
-              attachments: attachments,
-              origin: geometry[anchoredLayout.origin],
-              layout: anchoredLayout.layout
-            )
+    if attachments.isEmpty {
+      content
+    } else {
+      content
+        .overlayPreferenceValue(Text.LayoutKey.self) { value in
+          if let anchoredLayout = value.first {
+            GeometryReader { geometry in
+              AttachmentView(
+                attachments: attachments,
+                origin: geometry[anchoredLayout.origin],
+                layout: anchoredLayout.layout
+              )
+            }
           }
         }
-      }
+    }
   }
 }
