@@ -8,27 +8,40 @@ import SwiftUI
 // preference. This modifier reads the anchored layout, converts tap locations to layout-local
 // coordinates, and looks for the first run whose typographic bounds contains the tap. When a run
 // has a `url`, the modifier invokes the environment’s `openURL` action.
+//
+// Reading the layout makes SwiftUI resolve it again each time the fragment moves, so on every frame
+// of a scroll. A fragment without links doesn't read it.
 
 struct TextLinkInteraction: ViewModifier {
   @Environment(\.openURL) private var openURL
 
+  private let hasLinks: Bool
+
+  init(hasLinks: Bool) {
+    self.hasLinks = hasLinks
+  }
+
   func body(content: Content) -> some View {
     #if TEXTUAL_ENABLE_LINKS
-      content
-        .overlayPreferenceValue(Text.LayoutKey.self) { value in
-          if let anchoredLayout = value.first {
-            GeometryReader { geometry in
-              Color.clear
-                .contentShape(.rect)
-                .gesture(
-                  tap(
-                    origin: geometry[anchoredLayout.origin],
-                    layout: anchoredLayout.layout
+      if hasLinks {
+        content
+          .overlayPreferenceValue(Text.LayoutKey.self) { value in
+            if let anchoredLayout = value.first {
+              GeometryReader { geometry in
+                Color.clear
+                  .contentShape(.rect)
+                  .gesture(
+                    tap(
+                      origin: geometry[anchoredLayout.origin],
+                      layout: anchoredLayout.layout
+                    )
                   )
-                )
+              }
             }
           }
-        }
+      } else {
+        content
+      }
     #else
       content
     #endif
